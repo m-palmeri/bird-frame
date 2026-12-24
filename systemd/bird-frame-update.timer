@@ -1,0 +1,11 @@
+[Unit]
+Description=Bird frame: update the collage every morning and after boot
+
+[Timer]
+OnBootSec=2min
+OnCalendar=*-*-* 04:45
+Persistent=true
+RandomizedDelaySec=10min
+
+[Install]
+WantedBy=timers.target

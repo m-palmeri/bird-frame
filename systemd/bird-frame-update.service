@@ -1,0 +1,9 @@
+[Unit]
+Description=Bird frame: update the life list collage
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/bird-frame/update.sh
+TimeoutStartSec=300

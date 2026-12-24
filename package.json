@@ -1,0 +1,7 @@
+{
+  "name": "bird-frame",
+  "private": true,
+  "type": "module",
+  "description": "A Raspberry Pi picture frame that shows an eBird life list as an Everybird collage.",
+  "dependencies": { "playwright-core": "~1.66.1" }
+}
