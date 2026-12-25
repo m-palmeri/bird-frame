@@ -13,7 +13,7 @@ while true; do
   # Don't offer to "restore pages" after a power cut.
   sed -i 's/"exit_type":"Crashed"/"exit_type":"Normal"/' "$PROFILE/Default/Preferences" 2>/dev/null
   "$BROWSER" "$URL" \
-    --kiosk --user-data-dir="$PROFILE" \
+    --kiosk --password-store=basic --user-data-dir="$PROFILE" \
     --noerrdialogs --disable-infobars --no-first-run --disable-session-crashed-bubble \
     --disable-pinch --overscroll-history-navigation=0 --disable-features=TranslateUI \
     --check-for-update-interval=31536000 >/dev/null 2>&1
