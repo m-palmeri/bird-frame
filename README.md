@@ -19,27 +19,7 @@ night.
 Scripts start in three ways: by hand, at desktop login, or on a timer. They never call each other across those
 groups. They only share files.
 
-```mermaid
-flowchart TB
-  subgraph hand["You, by hand"]
-    install["install.sh<br/>setup, after pulls"]
-    login["login.sh<br/>eBird sign-in, once"] --> fetchLogin["fetch-lifelist.mjs --login<br/>opens a visible browser"]
-  end
-  subgraph desktop["Desktop login (labwc autostart)"]
-    kiosk["kiosk.sh<br/>shows the collage"]
-    display["display.sh<br/>sleep and brightness"]
-  end
-  subgraph timer["Timer (systemd): 2 min after boot, 4:45 daily"]
-    update["update.sh<br/>daily refresh"] --> fetch["fetch-lifelist.mjs<br/>downloads the CSV"]
-    fetch --> link["linkgen/make-link.mjs<br/>CSV to collage link"]
-  end
-  data[("~/.local/share/bird-frame<br/>the life list, the link, logs")]
-  cfg[("config.env<br/>title, sleep, brightness")]
-  update -- "writes current-url" --> data
-  data -- "reads current-url" --> kiosk
-  cfg --> update
-  cfg --> display
-```
+![How the bird frame scripts are started: by hand, at desktop login, and on a timer](docs/how-it-works.svg)
 
 ### 1. By hand
 
