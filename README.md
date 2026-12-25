@@ -72,7 +72,9 @@ morning. The service runs `update.sh`:
 3. If the link changed, `update.sh` writes it to `current-url` and closes the kiosk browser; `kiosk.sh` reopens it
    on the new link. If nothing changed, the screen isn't touched.
 
-The update never wakes the screen: it only restarts the browser behind it.
+The update never wakes the screen. If the screen is asleep (the usual case at 4:45), it doesn't restart the browser
+either, because a browser started while the screen is off opens at the wrong size. It leaves a `refresh-pending`
+note instead, and `display.sh` restarts the browser on the new link at the next tap.
 
 ### The data folder: `~/.local/share/bird-frame`
 
@@ -84,7 +86,8 @@ Everything personal lives here, outside the repo, so it never goes to GitHub.
 | `current-url` | `update.sh` | `kiosk.sh` |
 | `ebird-profile/` | browser, at `login.sh` | `fetch-lifelist.mjs` (the saved sign-in) |
 | `kiosk-profile/` | the kiosk browser | the kiosk browser |
-| `screen-asleep` | `swayidle` (exists only while the screen is off) | `display.sh` |
+| `screen-asleep` | `swayidle` (exists only while the screen is off) | `display.sh`, `update.sh` |
+| `refresh-pending` | `update.sh` (the collage changed while the screen was asleep) | `display.sh`, at the next tap |
 | `display.log` | `display.sh` | you |
 | `kiosk.log` | the kiosk browser's messages (if logging is turned on in `kiosk.sh`) | you |
 
@@ -166,6 +169,8 @@ Over SSH (`ssh <user>@<hostname>.local`) or in the Raspberry Pi Connect remote s
 - **A "choose a password for a new keyring" window** → Chromium was asked to store passwords in the system keyring.
   Both `kiosk.sh` and `fetch-lifelist.mjs` pass `--password-store=basic` to prevent this. Check that flag is still
   there.
+- **The collage fills only part of the screen** → the browser was started while the screen was off. Run
+  `pkill -f kiosk-profile` with the screen awake; it reopens full-size.
 - **Very large lists (about 900+ species):** links have a 2,000-character limit, so the link drops first-seen dates
   and places before it drops any birds. Every bird still shows.
 

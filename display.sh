@@ -23,7 +23,8 @@ is_night() {
 }
 
 BL=${BIRDFRAME_BACKLIGHT:-$(ls -d /sys/class/backlight/* 2>/dev/null | head -1)}
-ASLEEP="$DATA/screen-asleep"   # exists while the screen is off
+ASLEEP="$DATA/screen-asleep"      # exists while the screen is off
+PENDING="$DATA/refresh-pending"   # an update changed the collage while the screen was off
 
 # Set the brightness the schedule wants, if the screen isn't already there. Compares with the
 # screen's actual value every time, because waking the screen resets it to full brightness.
@@ -43,15 +44,25 @@ apply_brightness() {
   fi
 }
 
-if [ "${1:-}" = "--apply" ]; then apply_brightness; exit 0; fi
+# Called by swayidle when the screen wakes.
+if [ "${1:-}" = "--apply" ]; then
+  apply_brightness
+  # An update changed the collage while the screen was asleep: restart the browser now that the screen is on.
+  if [ -e "$PENDING" ]; then
+    rm -f "$PENDING"
+    pkill -f -- "--user-data-dir=$DATA/kiosk-profile"
+    echo "$(date '+%F %T') refreshed the collage after waking"
+  fi
+  exit 0
+fi
 
 load_config
+rm -f "$ASLEEP" "$PENDING"   # a fresh login starts awake, with a fresh browser
 [ -n "$BL" ] || echo "$(date '+%F %T') no backlight control found"
 
 # 1. Sleep after inactivity; any touch wakes the screen, then the brightness is set right away.
 if [ "${SCREEN_OFF_AFTER_MIN:-0}" -gt 0 ]; then
   if command -v swayidle >/dev/null && command -v wlopm >/dev/null; then
-    rm -f "$ASLEEP"
     swayidle -w timeout $((SCREEN_OFF_AFTER_MIN * 60)) "touch '$ASLEEP'; wlopm --off '*'" \
       resume "rm -f '$ASLEEP'; wlopm --on '*'; sleep 0.5; '$APP/display.sh' --apply" &
     echo "$(date '+%F %T') screen sleeps after $SCREEN_OFF_AFTER_MIN min idle"
