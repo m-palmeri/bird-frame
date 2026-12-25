@@ -23,8 +23,8 @@ add_setting() {
   [ -n "$2" ] && printf '%s\n' "$2" >> config.env
   printf '%s\n' "$1=$3" >> config.env
 }
-add_setting SCREEN_OFF_AFTER_MIN "# Turn the screen off after this many minutes without a touch (0 = never). A tap wakes it." 10
-add_setting DAY_BRIGHTNESS "# Brightness, in percent of the screen's maximum." 60
+add_setting SCREEN_OFF_AFTER_MIN "# Turn the screen off after this many minutes without a touch (0 = never). A tap wakes it." 5
+add_setting DAY_BRIGHTNESS "# Brightness, in percent of the screen's maximum." 5
 add_setting NIGHT_BRIGHTNESS "" 15
 add_setting NIGHT_STARTS "# When night brightness starts and ends (24-hour clock)." 21:00
 add_setting DAY_STARTS "" 08:00
