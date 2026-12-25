@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # Screen sleep and brightness schedule. Started with the desktop (~/.config/labwc/autostart).
-# Settings live in config.env and are re-read every minute, so edits apply without a restart.
+# Settings live in config.env and are re-read on every check, so edits apply without a restart.
+#
+#   display.sh           run the screen sleep helper and the brightness schedule (at login)
+#   display.sh --apply   set the brightness for right now, once (used when the screen wakes)
 APP="$HOME/bird-frame"
 DATA="$HOME/.local/share/bird-frame"
 mkdir -p "$DATA"
@@ -19,31 +22,42 @@ is_night() {
   else [ "$now" -ge "$ns" ] && [ "$now" -lt "$ds" ]; fi
 }
 
-load_config
+BL=${BIRDFRAME_BACKLIGHT:-$(ls -d /sys/class/backlight/* 2>/dev/null | head -1)}
 
-# 1. Sleep after inactivity; any touch wakes the screen.
+# Set the brightness the schedule wants, if the screen isn't already there. Compares with the
+# screen's actual value every time, because waking the screen resets it to full brightness.
+apply_brightness() {
+  [ -n "$BL" ] || return 0
+  load_config
+  local max pct want cur
+  max=$(cat "$BL/max_brightness")
+  if is_night; then pct=$NIGHT_BRIGHTNESS; else pct=$DAY_BRIGHTNESS; fi
+  [ "$pct" -gt 100 ] && pct=100; [ "$pct" -lt 0 ] && pct=0
+  want=$((pct * max / 100)); [ "$pct" -gt 0 ] && [ "$want" -lt 1 ] && want=1
+  cur=$(cat "$BL/brightness")
+  if [ "$cur" != "$want" ] && echo "$want" > "$BL/brightness"; then
+    echo "$(date '+%F %T') brightness $pct% ($want/$max, was $cur)"
+  fi
+}
+
+if [ "${1:-}" = "--apply" ]; then apply_brightness; exit 0; fi
+
+load_config
+[ -n "$BL" ] || echo "$(date '+%F %T') no backlight control found"
+
+# 1. Sleep after inactivity; any touch wakes the screen, then the brightness is set right away.
 if [ "${SCREEN_OFF_AFTER_MIN:-0}" -gt 0 ]; then
   if command -v swayidle >/dev/null && command -v wlopm >/dev/null; then
-    swayidle -w timeout $((SCREEN_OFF_AFTER_MIN * 60)) 'wlopm --off "*"' resume 'wlopm --on "*"' &
+    swayidle -w timeout $((SCREEN_OFF_AFTER_MIN * 60)) "wlopm --off '*'" \
+      resume "wlopm --on '*'; sleep 0.5; '$APP/display.sh' --apply" &
     echo "$(date '+%F %T') screen sleeps after $SCREEN_OFF_AFTER_MIN min idle"
   else
     echo "$(date '+%F %T') swayidle or wlopm missing: run ~/bird-frame/install.sh"
   fi
 fi
 
-# 2. Brightness schedule (percent of the screen's maximum).
-BL=${BIRDFRAME_BACKLIGHT:-$(ls -d /sys/class/backlight/* 2>/dev/null | head -1)}
-if [ -z "$BL" ]; then echo "$(date '+%F %T') no backlight control found"; wait; exit 0; fi
-MAX=$(cat "$BL/max_brightness")
-last=""
+# 2. Brightness schedule: check every 20 seconds.
 while true; do
-  load_config
-  if is_night; then pct=$NIGHT_BRIGHTNESS; else pct=$DAY_BRIGHTNESS; fi
-  want=$((pct * MAX / 100)); [ "$pct" -gt 0 ] && [ "$want" -lt 1 ] && want=1
-  if [ "$want" != "$last" ]; then
-    if echo "$want" > "$BL/brightness"; then
-      echo "$(date '+%F %T') brightness $pct% ($want/$MAX)"; last=$want
-    fi
-  fi
-  sleep 60
+  apply_brightness
+  sleep 20
 done
