@@ -1,8 +1,8 @@
 # Bird frame
 
-A Raspberry Pi picture frame that shows Bella's eBird life list as an
+A Raspberry Pi picture frame that shows an eBird life list as an
 [Everybird](https://everybird.yusuftaleb.com) collage, fullscreen on a 10" touchscreen. Tap a bird to see what it is
-and when she first saw it. The frame refreshes the list every morning, sleeps when nobody touches it, and dims at
+and when it was first seen. The frame refreshes the list every morning, sleeps when nobody touches it, and dims at
 night.
 
 - [How it works](#how-it-works)
@@ -33,7 +33,7 @@ flowchart TB
     update["update.sh<br/>daily refresh"] --> fetch["fetch-lifelist.mjs<br/>downloads the CSV"]
     fetch --> link["linkgen/make-link.mjs<br/>CSV to collage link"]
   end
-  data[("~/.local/share/bird-frame<br/>her list, the link, logs")]
+  data[("~/.local/share/bird-frame<br/>the life list, the link, logs")]
   cfg[("config.env<br/>title, sleep, brightness")]
   update -- "writes current-url" --> data
   data -- "reads current-url" --> kiosk
@@ -63,8 +63,9 @@ which starts two scripts that run until shutdown:
 `systemd/bird-frame-update.timer` runs `bird-frame-update.service` 2 minutes after every boot and at 4:45 every
 morning. The service runs `update.sh`:
 
-1. `fetch-lifelist.mjs` opens eBird in a hidden browser with the saved sign-in and downloads her life list CSV. It
-   only replaces the last good file with something that looks like a life list. If eBird has signed out, it exits
+1. `fetch-lifelist.mjs` opens eBird's life list page in a hidden browser with the saved sign-in, then requests the
+   CSV directly from `https://ebird.org/lifelist?r=world&time=life&fmt=csv`. It only replaces the last good file
+   with something that looks like a life list. If eBird has signed out, it exits
    with code 10 and the update carries on with the last downloaded list.
 2. `linkgen/make-link.mjs` turns the CSV into an Everybird share link. It's built from Everybird's own code, so it
    makes the same link as the site's "Copy link" button. The whole list lives inside the link.
@@ -154,8 +155,9 @@ Over SSH (`ssh <user>@<hostname>.local`) or in the Raspberry Pi Connect remote s
   sign-in). The frame keeps showing the last collage meanwhile.
 - **"Missing X server or $DISPLAY"** → the sign-in browser couldn't find the Pi's screen. `login.sh` sets this up
   itself; if you see it anyway, check the desktop is logged in (not a text console).
-- **The update says the download "doesn't look like a life list"** → eBird may have changed their page. The partial
-  file is kept as `lifelist.csv.part` in the data folder, so it can be examined.
+- **The update says the download "doesn't look like a life list"** → eBird may have changed how the download works.
+  What came back is saved as `fetch-debug.txt`, with a screenshot of the life list page as `fetch-debug.png`, in the
+  data folder. The last good list is kept.
 - **Black screen, frozen Pi, no green light, or a "power supply" warning** → the power supply is too weak. Use the
   official 27W supply, then check `vcgencmd get_throttled`.
 - **"Permission denied" running a script** → it lost its executable flag. See [Making changes](#making-changes).
@@ -176,7 +178,7 @@ Over SSH (`ssh <user>@<hostname>.local`) or in the Raspberry Pi Connect remote s
 1. Install **Raspberry Pi Imager** from raspberrypi.com/software and insert the SD card.
 2. **Device:** Raspberry Pi 5. **OS:** Raspberry Pi OS (64-bit), the normal one *with desktop*. **Storage:** the card.
 3. Under **OS customisation → Edit settings**, set a hostname, a username and password, the Wi-Fi network and
-   country, her time zone (the morning update follows it), and on the Services tab **Enable SSH** with password
+   country, the time zone where the frame will live (the morning update follows it), and on the Services tab **Enable SSH** with password
    authentication. The commands below write these as `<hostname>` and `<user>`.
 4. Write the card.
 
@@ -245,12 +247,12 @@ type. Turn on **Maximize Compatibility**, and keep the Personal Hotspot screen o
 ### 7. Sign in to eBird and reboot
 
 Open Connect screen sharing so you can see the Pi's screen, then run `~/bird-frame/login.sh` in the remote shell or
-over SSH. The eBird window opens on the Pi's screen. Sign in with **her** account, tick **Remember me**, and close the
-window when her life list shows. Then `sudo reboot`.
+over SSH. The eBird window opens on the Pi's screen. Sign in with the eBird account whose life list the frame
+should show, tick **Remember me**, and close the window when the life list shows. Then `sudo reboot`.
 
 **To sign the frame out** (for example after testing with another account): `rm -rf ~/.local/share/bird-frame/ebird-profile`.
 
-**No sign-in yet?** Put a life list CSV (the "Download (CSV)" file from her life list page) at
+**No sign-in yet?** Put a life list CSV (the "Download (CSV)" file from the life list page) at
 `~/.local/share/bird-frame/lifelist.csv` and run `~/bird-frame/update.sh`. The update uses that file whenever it
 can't sign in.
 
