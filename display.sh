@@ -23,11 +23,14 @@ is_night() {
 }
 
 BL=${BIRDFRAME_BACKLIGHT:-$(ls -d /sys/class/backlight/* 2>/dev/null | head -1)}
+ASLEEP="$DATA/screen-asleep"   # exists while the screen is off
 
 # Set the brightness the schedule wants, if the screen isn't already there. Compares with the
 # screen's actual value every time, because waking the screen resets it to full brightness.
+# Does nothing while the screen is asleep, since writing a brightness would light it up again.
 apply_brightness() {
   [ -n "$BL" ] || return 0
+  [ -e "$ASLEEP" ] && return 0   # screen is asleep: leave it dark
   load_config
   local max pct want cur
   max=$(cat "$BL/max_brightness")
@@ -48,8 +51,9 @@ load_config
 # 1. Sleep after inactivity; any touch wakes the screen, then the brightness is set right away.
 if [ "${SCREEN_OFF_AFTER_MIN:-0}" -gt 0 ]; then
   if command -v swayidle >/dev/null && command -v wlopm >/dev/null; then
-    swayidle -w timeout $((SCREEN_OFF_AFTER_MIN * 60)) "wlopm --off '*'" \
-      resume "wlopm --on '*'; sleep 0.5; '$APP/display.sh' --apply" &
+    rm -f "$ASLEEP"
+    swayidle -w timeout $((SCREEN_OFF_AFTER_MIN * 60)) "touch '$ASLEEP'; wlopm --off '*'" \
+      resume "rm -f '$ASLEEP'; wlopm --on '*'; sleep 0.5; '$APP/display.sh' --apply" &
     echo "$(date '+%F %T') screen sleeps after $SCREEN_OFF_AFTER_MIN min idle"
   else
     echo "$(date '+%F %T') swayidle or wlopm missing: run ~/bird-frame/install.sh"
