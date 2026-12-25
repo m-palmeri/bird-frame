@@ -46,7 +46,7 @@ flowchart TB
 | Script | What it does |
 |---|---|
 | `install.sh` | Installs Node.js, Chromium and the screen tools. Registers the daily timer. Adds `kiosk.sh` and `display.sh` to the desktop's autostart file. Lets the frame set brightness without sudo. Adds any new settings to `config.env` without changing existing ones. Safe to run again after every `git pull`. |
-| `login.sh` | Runs `fetch-lifelist.mjs --login`, which opens a visible browser on eBird so you can sign in (tick **Remember me**). The sign-in is saved in a browser profile that the daily update reuses, so no password is stored in a file. Runs the first update when you close the window. |
+| `login.sh` | Pauses the frame and runs `fetch-lifelist.mjs --login`, which opens a browser on the Pi's screen so you can sign in to eBird (tick **Remember me**). Works from SSH or the Connect remote shell: it finds the Pi's screen itself. Use Connect screen sharing to type. The sign-in is saved in a browser profile that the daily update reuses, so no password is stored in a file. When you close the window, it brings the frame back and runs an update. |
 
 ### 2. At desktop login
 
@@ -150,8 +150,10 @@ Over SSH (`ssh <user>@<hostname>.local`) or in the Raspberry Pi Connect remote s
 
 ## Troubleshooting
 
-- **The update says "Not signed in"** → run `~/bird-frame/login.sh` on the Pi's screen or over Connect screen
-  sharing. The frame keeps showing the last collage meanwhile.
+- **The update says "Not signed in"** → run `~/bird-frame/login.sh` (with Connect screen sharing open to type the
+  sign-in). The frame keeps showing the last collage meanwhile.
+- **"Missing X server or $DISPLAY"** → the sign-in browser couldn't find the Pi's screen. `login.sh` sets this up
+  itself; if you see it anyway, check the desktop is logged in (not a text console).
 - **The update says the download "doesn't look like a life list"** → eBird may have changed their page. The partial
   file is kept as `lifelist.csv.part` in the data folder, so it can be examined.
 - **Black screen, frozen Pi, no green light, or a "power supply" warning** → the power supply is too weak. Use the
@@ -242,8 +244,11 @@ type. Turn on **Maximize Compatibility**, and keep the Personal Hotspot screen o
 
 ### 7. Sign in to eBird and reboot
 
-On the Pi's screen or over Connect screen sharing, open a Terminal and run `~/bird-frame/login.sh`. Sign in with
-**her** account, tick **Remember me**, and close the window when her life list shows. Then `sudo reboot`.
+Open Connect screen sharing so you can see the Pi's screen, then run `~/bird-frame/login.sh` in the remote shell or
+over SSH. The eBird window opens on the Pi's screen. Sign in with **her** account, tick **Remember me**, and close the
+window when her life list shows. Then `sudo reboot`.
+
+**To sign the frame out** (for example after testing with another account): `rm -rf ~/.local/share/bird-frame/ebird-profile`.
 
 **No sign-in yet?** Put a life list CSV (the "Download (CSV)" file from her life list page) at
 `~/.local/share/bird-frame/lifelist.csv` and run `~/bird-frame/update.sh`. The update uses that file whenever it

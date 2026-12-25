@@ -24,7 +24,7 @@ async function open(headless) {
     headless,
     acceptDownloads: true,
     viewport: headless ? { width: 1280, height: 900 } : null,
-    args: [...(headless ? [] : ['--start-maximized']), ...EXTRA_ARGS],
+    args: [...(headless ? [] : ['--start-maximized', '--ozone-platform-hint=auto']), ...EXTRA_ARGS],
   })
 }
 
